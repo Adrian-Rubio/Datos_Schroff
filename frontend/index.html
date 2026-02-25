@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Schroff Product Catalog</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header class="app-header">
+        <div class="logo">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M2 17L12 22L22 17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M2 12L12 17L22 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span>Schroff <strong>Catalog</strong></span>
+        </div>
+        <div class="header-actions">
+            <div class="search-wrap">
+                <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <input type="text" id="searchInput" placeholder="Search by SKU, Name, GTIN...">
+            </div>
+        </div>
+    </header>
+
+    <div class="app-container">
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h3>Families & Categories</h3>
+            </div>
+            <ul class="category-list" id="categoryList">
+                <li class="cat-item active" data-category="all">All Products</li>
+                <!-- Categories will be injected here -->
+            </ul>
+        </aside>
+
+        <main class="main-content">
+            <div class="content-header">
+                <h2 id="currentCategoryTitle">All Products</h2>
+                <span class="product-count" id="productCount">Loading...</span>
+            </div>
+            
+            <div class="product-grid" id="productGrid">
+                <!-- Products will be injected here -->
+                <div class="loader">Loading products...</div>
+            </div>
+            
+            <div class="pagination-footer" id="paginationFooter">
+                <button id="loadMoreBtn" class="btn-primary">Load More Products</button>
+            </div>
+        </main>
+    </div>
+
+    <!-- Product Details Modal (Ficha de Artículo) -->
+    <div id="productModal" class="modal-overlay">
+        <div class="modal-card">
+            <button class="modal-close" id="modalClose">&times;</button>
+            <div class="modal-content" id="modalContent">
+                <!-- Content injected via JS -->
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
