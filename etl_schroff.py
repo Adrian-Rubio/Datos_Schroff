@@ -52,36 +52,96 @@ def process_data(file_path):
         sap_number = clean_value(row.get('SAP Material number'))
         gtin = clean_value(row.get('GTIN'))
         
-        # Descriptions
+        # Descriptions parsing
         desc_en = clean_value(row.get('Short description (English)'))
-        desc_es = clean_value(row.get('Short description (Spanish)')) # Might not exist
+        desc_es = clean_value(row.get('Short description (Spanish)'))
         desc_de = clean_value(row.get('Short description (German)'))
         
-        name = desc_es if desc_es else (desc_en if desc_en else desc_de)
+        full_description = desc_en if desc_en else ""
+        
+        # We parse the Short description (English) to extract name and specs
+        attributes = {}
+        parsed_name = None
+        
+        # Generic Categorization Logic based on keywords
+        generic_category = "Accesorios y Otros" # Default fallback
+        search_text = full_description.lower() + " " + clean_value(row.get('Structure group(s) (Primary)', '')).lower()
+        
+        if 'cabinet' in search_text or 'frame' in search_text:
+            generic_category = 'Armarios y Bastidores'
+        elif 'panel' in search_text or 'plate' in search_text or 'cover' in search_text:
+            generic_category = 'Paneles y Cubiertas'
+        elif 'subrack' in search_text:
+            generic_category = 'Subracks'
+        elif 'drawer' in search_text:
+            generic_category = 'Cajones'
+        elif 'shel' in search_text: # matches shelf or shelves
+            generic_category = 'Bandejas'
+        elif 'handle' in search_text:
+            generic_category = 'Tiradores'
+        elif 'fan' in search_text or 'cooling' in search_text:
+            generic_category = 'Ventilación y Refrigeración'
+        elif 'power' in search_text or 'pdu' in search_text or 'socket' in search_text:
+            generic_category = 'Energía y PDUs'
+        elif 'cable' in search_text:
+            generic_category = 'Gestión de Cables'
+        elif 'kit' in search_text or 'accessory' in search_text or 'screw' in search_text or 'bracket' in search_text or 'mounting' in search_text:
+            generic_category = 'Accesorios y Montaje'
+            
+        if full_description:
+            parts = [p.strip() for p in full_description.split(',')]
+            if parts:
+                parsed_name = parts[0]
+                # Process the rest of the parts
+                for part in parts[1:]:
+                    if 'RAL' in part:
+                        attributes['Color'] = part
+                    elif part in ['Single', 'Side-by-Side']:
+                        attributes['Configuration'] = part
+                    elif part.endswith(' U'):
+                        attributes['Units (U)'] = part.replace(' U', '')
+                    elif part.endswith('H') and part[:-1].isdigit():
+                        attributes['Height (H)'] = part[:-1]
+                    elif part.endswith('W') and part[:-1].isdigit():
+                        attributes['Width (W)'] = part[:-1]
+                    elif part.endswith('D') and part[:-1].isdigit():
+                        attributes['Depth (D)'] = part[:-1]
+        
+        # Set the name based on the parsed name or standard fallbacks
+        name = parsed_name if parsed_name else (desc_es if desc_es else (desc_en if desc_en else desc_de))
         if not name:
             name = f"Product {item_number}"
             
         # Categorization
         categories_raw = clean_value(row.get('Structure group(s) (Primary)'))
+        categories_comm = clean_value(row.get('Structure group(s) (Schroff commercial)'))
+        
         categories = []
+        
+        # Combine both primary and commercial categories
+        cat_strings = []
         if categories_raw:
-            parts = [p.strip() for p in categories_raw.split(';')]
+            cat_strings.append(categories_raw)
+        if categories_comm:
+            cat_strings.append(categories_comm)
+            
+        for cats in cat_strings:
+            parts = [p.strip() for p in cats.split(';')]
             for p in parts:
-                if p:
+                if p and p not in categories:
                     categories.append(p)
                     categories_set.add(p)
                     
-        # Technical attributes
-        attributes = {}
+        # Technical attributes from columns
         for col in attr_cols:
             val = clean_value(row[col])
             if val is not None and val != "":
-                # Extract clean attribute name
-                # e.g., "Attribute display value of Rack Height (English)" -> "Rack Height"
                 attr_name = col.replace('Attribute display value of ', '') \
                                .replace('Attribute value of ', '') \
                                .split(' (')[0]
-                attributes[attr_name] = val
+                # Don't overwrite if we already extracted a cleaner version from the description
+                if attr_name not in attributes:
+                    attributes[attr_name] = val
                 
         # Images (Multimedia)
         images = []
@@ -106,6 +166,8 @@ def process_data(file_path):
             'sap': sap_number,
             'gtin': gtin,
             'name': name,
+            'full_description': full_description,
+            'generic_category': generic_category,
             'descriptions': {
                 'en': desc_en,
                 'de': desc_de

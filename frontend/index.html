@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -7,20 +8,28 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
     <header class="app-header">
         <div class="logo">
             <svg width="32" height="32" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                <path d="M2 17L12 22L22 17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                <path d="M2 12L12 17L22 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round" />
+                <path d="M2 17L12 22L22 17" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round" />
+                <path d="M2 12L12 17L22 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                    stroke-linejoin="round" />
             </svg>
-            <span>Schroff <strong>Catalog</strong></span>
+            <span>Catálogo <strong>Schroff</strong></span>
         </div>
         <div class="header-actions">
             <div class="search-wrap">
-                <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-                <input type="text" id="searchInput" placeholder="Search by SKU, Name, GTIN...">
+                <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input type="text" id="searchInput" placeholder="Buscar por Referencia, Nombre, GTIN...">
             </div>
         </div>
     </header>
@@ -28,27 +37,58 @@
     <div class="app-container">
         <aside class="sidebar">
             <div class="sidebar-header">
-                <h3>Families & Categories</h3>
+                <h3>Filtros</h3>
             </div>
-            <ul class="category-list" id="categoryList">
-                <li class="cat-item active" data-category="all">All Products</li>
-                <!-- Categories will be injected here -->
-            </ul>
+
+            <div class="filter-group">
+                <label for="categoryFilter">Categoría</label>
+                <select id="categoryFilter" class="filter-select">
+                    <option value="all">Todos los Productos</option>
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label for="uFilter">Unidades (U)</label>
+                <select id="uFilter" class="filter-select">
+                    <option value="all">Cualquiera</option>
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label for="dFilter">Profundidad (D)</label>
+                <select id="dFilter" class="filter-select">
+                    <option value="all">Cualquiera</option>
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label for="hFilter">Altura (H)</label>
+                <select id="hFilter" class="filter-select">
+                    <option value="all">Cualquiera</option>
+                </select>
+            </div>
+
+            <div class="filter-group">
+                <label for="wFilter">Anchura (W)</label>
+                <select id="wFilter" class="filter-select">
+                    <option value="all">Cualquiera</option>
+                </select>
+            </div>
         </aside>
 
         <main class="main-content">
             <div class="content-header">
-                <h2 id="currentCategoryTitle">All Products</h2>
-                <span class="product-count" id="productCount">Loading...</span>
+                <h2 id="currentCategoryTitle">Todos los Productos</h2>
+                <span class="product-count" id="productCount">Cargando...</span>
             </div>
-            
+
             <div class="product-grid" id="productGrid">
                 <!-- Products will be injected here -->
-                <div class="loader">Loading products...</div>
+                <div class="loader">Cargando productos...</div>
             </div>
-            
+
             <div class="pagination-footer" id="paginationFooter">
-                <button id="loadMoreBtn" class="btn-primary">Load More Products</button>
+                <button id="loadMoreBtn" class="btn-primary">Cargar Más Productos</button>
             </div>
         </main>
     </div>
@@ -65,4 +105,5 @@
 
     <script src="app.js"></script>
 </body>
+
 </html>

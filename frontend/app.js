@@ -1,10 +1,16 @@
 document.addEventListener('DOMContentLoaded', async () => {
     const productGrid = document.getElementById('productGrid');
-    const categoryList = document.getElementById('categoryList');
     const searchInput = document.getElementById('searchInput');
     const loadMoreBtn = document.getElementById('loadMoreBtn');
     const productCount = document.getElementById('productCount');
     const currentCategoryTitle = document.getElementById('currentCategoryTitle');
+
+    // Sidebar filters
+    const categoryFilter = document.getElementById('categoryFilter');
+    const uFilter = document.getElementById('uFilter');
+    const dFilter = document.getElementById('dFilter');
+    const hFilter = document.getElementById('hFilter');
+    const wFilter = document.getElementById('wFilter');
 
     // Modal elements
     const modalOverlay = document.getElementById('productModal');
@@ -13,12 +19,20 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     let allProducts = [];
     let filteredProducts = [];
-    let categories = [];
+    let categories = []; // Not really used anymore, generic_categories are calculated dynamically
 
     let currentPage = 1;
     const itemsPerPage = 40;
-    let currentCategory = 'all';
-    let currentSearchQuery = '';
+
+    // Default filter states
+    let currentFilters = {
+        category: 'all',
+        q: '',
+        u: 'all',
+        d: 'all',
+        h: 'all',
+        w: 'all'
+    };
 
     // Initialize
     async function init() {
@@ -34,61 +48,121 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             filteredProducts = [...allProducts];
 
-            renderCategories();
+            initFilters();
             renderProducts(true);
             updateCount();
 
         } catch (error) {
             console.error("Error loading data:", error);
-            productGrid.innerHTML = '<div class="error">Failed to load catalog data. Ensure you are running this on a web server, not a file:// protocol.</div>';
+            productGrid.innerHTML = '<div class="error">Error al cargar el catálogo. Asegúrate de ejecutarlo en un servidor web local y no como protocolo file://.</div>';
         }
     }
 
-    // Render Sidebar Categories
-    function renderCategories() {
-        // Clear except 'All'
-        categoryList.innerHTML = '<li class="cat-item active" data-category="all">All Products</li>';
+    // Initialize Filters
+    function initFilters() {
+        const uniqueCategories = new Set();
+        const uniqueU = new Set();
+        const uniqueH = new Set();
+        const uniqueW = new Set();
+        const uniqueD = new Set();
 
-        // Take top 50 categories so UI isn't overwhelmed, or just render all
-        categories.slice(0, 100).forEach(cat => {
-            const li = document.createElement('li');
-            li.className = 'cat-item';
-            li.dataset.category = cat;
-            li.textContent = cat;
-            categoryList.appendChild(li);
+        allProducts.forEach(prod => {
+            if (prod.generic_category) uniqueCategories.add(prod.generic_category);
+
+            const u = prod.attributes['Units (U)'];
+            if (u && u !== '-') uniqueU.add(u);
+
+            const h = prod.attributes['Height (H)'] || prod.attributes['Rack Height'];
+            if (h && h !== '-') uniqueH.add(h);
+
+            const w = prod.attributes['Width (W)'] || prod.attributes['Rack Width'];
+            if (w && w !== '-') uniqueW.add(w);
+
+            const d = prod.attributes['Depth (D)'] || prod.attributes['Rack Depth'];
+            if (d && d !== '-') uniqueD.add(d);
         });
 
-        // Category click listener
-        categoryList.addEventListener('click', (e) => {
-            if (e.target.classList.contains('cat-item')) {
-                // Update active state
-                document.querySelectorAll('.cat-item').forEach(el => el.classList.remove('active'));
-                e.target.classList.add('active');
+        const populateSelect = (selectEl, setObj, suffix = '') => {
+            const sorted = Array.from(setObj).sort((a, b) => {
+                const numA = parseFloat(a);
+                const numB = parseFloat(b);
+                if (!isNaN(numA) && !isNaN(numB)) return numA - numB;
+                return String(a).localeCompare(String(b));
+            });
+            sorted.forEach(val => {
+                const opt = document.createElement('option');
+                opt.value = val;
+                opt.textContent = val + suffix;
+                selectEl.appendChild(opt);
+            });
+        };
 
-                currentCategory = e.target.dataset.category;
-                currentCategoryTitle.textContent = e.target.textContent;
+        populateSelect(categoryFilter, uniqueCategories);
+        populateSelect(uFilter, uniqueU, ' U');
+        populateSelect(hFilter, uniqueH, ' mm');
+        populateSelect(wFilter, uniqueW, ' mm');
+        populateSelect(dFilter, uniqueD, ' mm');
 
+        // Add event listeners
+        const filtersMap = {
+            'categoryFilter': 'category',
+            'uFilter': 'u',
+            'hFilter': 'h',
+            'wFilter': 'w',
+            'dFilter': 'd'
+        };
+
+        const selects = [categoryFilter, uFilter, dFilter, hFilter, wFilter];
+        selects.forEach(sel => {
+            sel.addEventListener('change', () => {
+                currentFilters[filtersMap[sel.id]] = sel.value;
+                if (sel.id === 'categoryFilter') {
+                    currentCategoryTitle.textContent = sel.options[sel.selectedIndex].text;
+                }
                 applyFilters();
-            }
+            });
         });
     }
 
     // Filter Logic
     function applyFilters() {
-        currentPage = 1; // reset pagination
+        currentPage = 1;
 
         filteredProducts = allProducts.filter(prod => {
-            // Category filter
-            const matchCategory = currentCategory === 'all' || prod.categories.includes(currentCategory);
+            // Category generic filter
+            const matchCategory = currentFilters.category === 'all' || prod.generic_category === currentFilters.category;
 
-            // Search filter (SKU, Name, GTIN)
-            const q = currentSearchQuery.toLowerCase();
-            const matchSearch = q === '' ||
-                (prod.sku && prod.sku.toLowerCase().includes(q)) ||
-                (prod.name && prod.name.toLowerCase().includes(q)) ||
-                (prod.gtin && String(prod.gtin).toLowerCase().includes(q));
+            // Dimensions filters
+            const pU = prod.attributes['Units (U)'] || '-';
+            const pH = prod.attributes['Height (H)'] || prod.attributes['Rack Height'] || '-';
+            const pW = prod.attributes['Width (W)'] || prod.attributes['Rack Width'] || '-';
+            const pD = prod.attributes['Depth (D)'] || prod.attributes['Rack Depth'] || '-';
 
-            return matchCategory && matchSearch;
+            const matchU = currentFilters.u === 'all' || pU === currentFilters.u;
+            const matchH = currentFilters.h === 'all' || pH === currentFilters.h;
+            const matchW = currentFilters.w === 'all' || pW === currentFilters.w;
+            const matchD = currentFilters.d === 'all' || pD === currentFilters.d;
+
+            // Search filter
+            const q = currentFilters.q.toLowerCase();
+            let matchSearch = true;
+            if (q !== '') {
+                matchSearch = (prod.sku && prod.sku.toLowerCase().includes(q)) ||
+                    (prod.name && prod.name.toLowerCase().includes(q)) ||
+                    (prod.gtin && String(prod.gtin).toLowerCase().includes(q)) ||
+                    (prod.full_description && prod.full_description.toLowerCase().includes(q));
+
+                if (!matchSearch) {
+                    for (const key in prod.attributes) {
+                        if (prod.attributes[key] && String(prod.attributes[key]).toLowerCase().includes(q)) {
+                            matchSearch = true;
+                            break;
+                        }
+                    }
+                }
+            }
+
+            return matchCategory && matchU && matchH && matchW && matchD && matchSearch;
         });
 
         renderProducts(true);
@@ -97,7 +171,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Search Input Listener
     searchInput.addEventListener('input', (e) => {
-        currentSearchQuery = e.target.value;
+        currentFilters.q = e.target.value;
         applyFilters();
     });
 
@@ -120,7 +194,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         const pageProducts = filteredProducts.slice(start, end);
 
         if (pageProducts.length === 0 && clearGrid) {
-            productGrid.innerHTML = '<div class="no-results">No products found matching your criteria.</div>';
+            productGrid.innerHTML = '<div class="no-results">No se encontraron productos que coincidan con tu búsqueda.</div>';
             loadMoreBtn.style.display = 'none';
             return;
         }
@@ -141,29 +215,35 @@ document.addEventListener('DOMContentLoaded', async () => {
                     const src = img.webp_card || img.webp || img.original;
                     imgHTML = `<img src="${src}" alt="${prod.name}">`;
                 } else {
-                    imgHTML = `<div class="product-image-placeholder">No Image Available</div>`;
+                    imgHTML = `<div class="product-image-placeholder">Sin Imagen</div>`;
                 }
             } else {
-                imgHTML = `<div class="product-image-placeholder">No Image Available</div>`;
+                imgHTML = `<div class="product-image-placeholder">Sin Imagen</div>`;
             }
 
-            // Dimensions if available
+            // Dimensions layout
             let dimHTML = '';
-            if (prod.attributes['Rack Height'] || prod.attributes['Rack Width']) {
-                const h = prod.attributes['Rack Height'] || '-';
-                const w = prod.attributes['Rack Width'] || '-';
-                dimHTML = `<span class="pill">${h} x ${w}</span>`;
-            }
+
+            // Collect dimensions from either the parsed extraction or the old Technical attributes
+            const u = prod.attributes['Units (U)'] || '-';
+            const h = prod.attributes['Height (H)'] || prod.attributes['Rack Height'] || '-';
+            const w = prod.attributes['Width (W)'] || prod.attributes['Rack Width'] || '-';
+            const d = prod.attributes['Depth (D)'] || prod.attributes['Rack Depth'] || '-';
+
+            // Generate rows
+            if (d !== '-') dimHTML += `<div class="dim-row">D - ${d} mm</div>`;
+            if (h !== '-') dimHTML += `<div class="dim-row">H - ${h} mm</div>`;
+            if (w !== '-') dimHTML += `<div class="dim-row">W - ${w} mm</div>`;
+            if (u !== '-') dimHTML += `<div class="dim-row">U - ${u} U</div>`;
 
             card.innerHTML = `
+                <div class="product-sku-top">${prod.sku}</div>
                 <div class="product-image-wrap">
                     ${imgHTML}
                 </div>
-                <div class="product-info">
-                    <div class="product-sku">${prod.sku}</div>
-                    <div class="product-name" title="${prod.name}">${prod.name}</div>
-                    <div class="product-meta">
-                        <span>${prod.sap ? 'Ref: ' + prod.sap : ''}</span>
+                <div class="product-info-new">
+                    <div class="product-name-new" title="${prod.name}">${prod.name}</div>
+                    <div class="product-dims-new">
                         ${dimHTML}
                     </div>
                 </div>
@@ -183,7 +263,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     function updateCount() {
         const total = filteredProducts.length;
-        productCount.textContent = `${total} product${total !== 1 ? 's' : ''}`;
+        productCount.textContent = `${total} producto${total !== 1 ? 's' : ''}`;
     }
 
     // --- Modal Logic ---
@@ -206,7 +286,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         let galleryHTML = `
             <div class="ficha-gallery">
-                ${hasImages ? `<img src="${mainImgUrl}" class="ficha-img-main" id="fichaMainImg">` : '<div class="ficha-img-main" style="display:flex;align-items:center;justify-content:center;color:#999;background:#eee;">No Image</div>'}
+                ${hasImages ? `<img src="${mainImgUrl}" class="ficha-img-main" id="fichaMainImg">` : '<div class="ficha-img-main" style="display:flex;align-items:center;justify-content:center;color:#999;background:#eee;">Sin Imagen</div>'}
                 
                 ${validImages.length > 1 ? `
                     <div class="ficha-thumbnails">
@@ -234,7 +314,7 @@ document.addEventListener('DOMContentLoaded', async () => {
                 </table>
             `;
         } else {
-            attrsHTML = '<p style="color:#666">No technical specifications available.</p>';
+            attrsHTML = '<p style="color:#666">No hay especificaciones técnicas disponibles.</p>';
         }
 
         modalContent.innerHTML = `
@@ -250,18 +330,18 @@ document.addEventListener('DOMContentLoaded', async () => {
                         <h2 class="ficha-title">${prod.name}</h2>
                         
                         <div class="ficha-actions">
-                            <button class="btn-primary" style="margin:0;">Request Quote</button>
-                            <button class="btn-secondary">Download Datasheet</button>
+                            <button class="btn-primary" style="margin:0;">Solicitar Oferta</button>
+                            <button class="btn-secondary">Descargar Ficha Técnica</button>
                         </div>
                     </div>
                     
                     <div class="ficha-section">
-                        <h4>Technical Specifications</h4>
+                        <h4>Especificaciones Técnicas</h4>
                         ${attrsHTML}
                     </div>
                     
                     <div class="ficha-section">
-                        <h4>Categories</h4>
+                        <h4>Categorías</h4>
                         <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
                             ${prod.categories.map(c => `<span class="pill" style="border-color:#0070f3; color:#0070f3">${c}</span>`).join('')}
                         </div>
